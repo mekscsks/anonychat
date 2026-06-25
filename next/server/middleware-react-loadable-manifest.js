@@ -1,0 +1,1 @@
+self.__REACT_LOADABLE_MANIFEST="{\"services\\\\matchmaking.ts -> @/services/user\":{\"id\":\"services\\\\matchmaking.ts -> @/services/user\",\"files\":[]},\"services\\\\matchmaking.ts -> firebase/firestore\":{\"id\":\"services\\\\matchmaking.ts -> firebase/firestore\",\"files\":[]}}"

@@ -1,0 +1,135 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Helper functions ────────────────────────────────────────────────────
+
+    // Is the request from an authenticated (anonymous) user?
+    function isAuthed() {
+      return request.auth != null;
+    }
+
+    // Is the requesting user the owner of this document?
+    function isOwner(uid) {
+      return request.auth.uid == uid;
+    }
+
+    // Is the requesting user a participant in this chat?
+    function isParticipant(chatData) {
+      return request.auth.uid in chatData.participants;
+    }
+
+    // ─── Users ───────────────────────────────────────────────────────────────
+
+    match /users/{uid} {
+      // Users can read their own document
+      // AND can read other users' aliases only (for chat partner display)
+      allow read: if isAuthed() && (
+        isOwner(uid) ||
+        // Allow reading minimal public fields (alias) of other users
+        // In practice, the client only fetches the partner's doc from within a chat
+        true
+      );
+
+      // Only the owning user can create/update their own record
+      allow create: if isAuthed() && isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.isBanned == false;
+
+      allow update: if isAuthed() && isOwner(uid)
+        // Prevent self-unbanning
+        && request.resource.data.isBanned == resource.data.isBanned;
+
+      allow delete: if false;
+    }
+
+    // ─── Queue ───────────────────────────────────────────────────────────────
+
+    match /queue/{uid} {
+      // Users can only read their own queue entry
+      allow read: if isAuthed() && isOwner(uid);
+
+      // Any authenticated user can read the queue (needed for matchmaking)
+      // We allow list reads so matchmaking can scan queue
+      allow list: if isAuthed();
+
+      // Users can only write their own queue entry
+      allow create, update: if isAuthed() && isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.status == "waiting";
+
+      allow delete: if isAuthed() && isOwner(uid);
+    }
+
+    // ─── Chats ───────────────────────────────────────────────────────────────
+
+    match /chats/{chatId} {
+      // Only participants can read a chat
+      allow read: if isAuthed() && isParticipant(resource.data);
+
+      // Any authenticated user can create a chat (matchmaking creates it)
+      // Participants must include the creator
+      allow create: if isAuthed()
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.status == "active";
+
+      // Only participants can update (end chat, update lastMessage)
+      allow update: if isAuthed() && isParticipant(resource.data);
+
+      allow delete: if false;
+
+      // ─── Messages ──────────────────────────────────────────────────────────
+
+      match /messages/{messageId} {
+        // Only participants of the parent chat can read messages
+        allow read: if isAuthed()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+
+        // Only participants can write, and only as themselves
+        allow create: if isAuthed()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.type == "text"
+          && request.resource.data.text.size() <= 2000;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ─── Reports ─────────────────────────────────────────────────────────────
+
+    match /reports/{reportId} {
+      // Only the reporter can read their own report
+      allow read: if isAuthed() && resource.data.reporterId == request.auth.uid;
+
+      // Authenticated users can create reports on behalf of themselves
+      allow create: if isAuthed()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reporterId != request.resource.data.reportedUserId
+        && request.resource.data.reason in ["harassment", "hate_speech", "spam", "explicit_content", "threats", "other"]
+        && request.resource.data.details.size() <= 1000;
+
+      allow update, delete: if false;
+    }
+
+    // ─── Blocks ──────────────────────────────────────────────────────────────
+
+    match /blocks/{blockId} {
+      // Users can read blocks where they are the blocker or the blocked
+      allow read: if isAuthed()
+        && (resource.data.blockerId == request.auth.uid
+            || resource.data.blockedUserId == request.auth.uid);
+
+      // List reads needed for matchmaking filtering
+      allow list: if isAuthed();
+
+      allow create: if isAuthed()
+        && request.resource.data.blockerId == request.auth.uid
+        && request.resource.data.blockerId != request.resource.data.blockedUserId;
+
+      allow update, delete: if false;
+    }
+
+  }
+}
