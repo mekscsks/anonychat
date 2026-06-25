@@ -19,26 +19,25 @@ service cloud.firestore {
       return request.auth.uid in chatData.participants;
     }
 
+    // Is the requesting user the superadmin?
+    function isAdmin() {
+      return request.auth.uid == "8j0Qc6pzjPO0xkovqaUY8YQERXy2";
+    }
+
     // ─── Users ───────────────────────────────────────────────────────────────
 
     match /users/{uid} {
-      // Users can read their own document
-      // AND can read other users' aliases only (for chat partner display)
-      allow read: if isAuthed() && (
-        isOwner(uid) ||
-        // Allow reading minimal public fields (alias) of other users
-        // In practice, the client only fetches the partner's doc from within a chat
-        true
-      );
+      allow read: if isAuthed();
 
-      // Only the owning user can create/update their own record
       allow create: if isAuthed() && isOwner(uid)
         && request.resource.data.uid == uid
         && request.resource.data.isBanned == false;
 
-      allow update: if isAuthed() && isOwner(uid)
-        // Prevent self-unbanning
-        && request.resource.data.isBanned == resource.data.isBanned;
+      // Owner can update their own (no self-unban), admin can update anything
+      allow update: if isAuthed() && (
+        isAdmin() ||
+        (isOwner(uid) && request.resource.data.isBanned == resource.data.isBanned)
+      );
 
       allow delete: if false;
     }
@@ -100,8 +99,8 @@ service cloud.firestore {
     // ─── Reports ─────────────────────────────────────────────────────────────
 
     match /reports/{reportId} {
-      // Only the reporter can read their own report
-      allow read: if isAuthed() && resource.data.reporterId == request.auth.uid;
+      allow list: if isAuthed() && isAdmin();
+      allow get: if isAuthed() && (isAdmin() || resource.data.reporterId == request.auth.uid);
 
       // Authenticated users can create reports on behalf of themselves
       allow create: if isAuthed()

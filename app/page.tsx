@@ -37,12 +37,10 @@ export default function HomePage() {
             <br />
             <span className="text-accent">stranger</span>.
             <br />
-            Leave no trace.
           </h1>
 
           <p className="text-text-secondary text-lg max-w-md leading-relaxed">
-            Instant anonymous one-on-one chat. No signup, no history, no identity.
-            Just an alias and a conversation.
+            Talk to someone. Stay anonymous.No signup, no identity, no strings attached.Just you, an alias, and a conversation.
           </p>
 
           {/* CTA */}
@@ -61,46 +59,7 @@ export default function HomePage() {
       </section>
 
       {/* Features */}
-      <section className="max-w-4xl mx-auto w-full px-6 pb-20">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            {
-              icon: EyeOff,
-              title: "Fully Anonymous",
-              desc: "No name, no email, no profile. Just a random alias.",
-            },
-            {
-              icon: Zap,
-              title: "Instant Matching",
-              desc: "Get paired with a random stranger in seconds.",
-            },
-            {
-              icon: Shield,
-              title: "Block & Report",
-              desc: "Stay safe. Block anyone instantly.",
-            },
-            {
-              icon: RefreshCw,
-              title: "No History",
-              desc: "Chats vanish when they end. Nothing stored for you.",
-            },
-          ].map(({ icon: Icon, title, desc }) => (
-            <div
-              key={title}
-              className="p-5 rounded-2xl bg-surface-1 border border-border flex flex-col gap-3"
-            >
-              <div className="w-9 h-9 rounded-xl bg-accent/10 flex items-center justify-center">
-                <Icon size={18} className="text-accent" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-text-primary">{title}</p>
-                <p className="text-xs text-text-secondary mt-1 leading-relaxed">{desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
+     
       {/* Footer */}
       <footer className="border-t border-border py-5 text-center">
         <p className="text-xs text-text-dim">
